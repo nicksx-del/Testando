@@ -49,7 +49,10 @@ header.hide:focus-within{transform:none}
 .logo svg{width:28px;height:28px}
 nav{display:contents}
 .links{position:relative;display:flex;gap:2px;padding:5px;border-radius:999px;background:#ffffff0d;border:1px solid var(--line);backdrop-filter:blur(14px)}
-.links a{position:relative;padding:8px 18px;border-radius:999px;color:var(--mute);font-size:15px;transition:color .2s}
+.links a{position:relative;padding:8px 18px 8px 26px;border-radius:999px;color:var(--mute);font-size:15px;transition:color .2s}
+.links a::before{content:"";position:absolute;left:11px;top:50%;width:7px;height:9px;margin-top:-4.5px;background:var(--ember);
+  clip-path:polygon(0 0,100% 50%,0 100%);opacity:0;transform:translateX(-5px);transition:opacity .3s,transform .3s var(--ease)}
+.links a:hover::before,.links a:focus-visible::before,.links a[aria-current]::before{opacity:1;transform:none}
 .links a:hover,.links a[aria-current]{color:var(--bone)}
 .ind{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:#ffffff1f;opacity:0;pointer-events:none;
   transition:transform .4s var(--ease),width .4s var(--ease),opacity .3s}
@@ -71,11 +74,17 @@ nav{display:contents}
   .ind{display:none}
   .links a{padding:14px 0;border-radius:0;border-bottom:1px solid var(--line);font:700 clamp(34px,10vw,52px)/1.1 var(--display);letter-spacing:-.035em;color:var(--bone)}
   .links a[aria-current]{color:var(--ember)}
+  .links a::before{left:auto;right:2px;width:16px;height:20px;margin-top:-10px;opacity:.35;transform:none}
+  .links a[aria-current]::before{opacity:1}
   .cta{justify-self:auto;align-self:flex-start;padding:15px 28px;font-size:17px}
   .menu-foot{display:flex;flex-wrap:wrap;gap:8px 24px;color:var(--mute);font-size:15px}
   .menu-foot a:hover{color:var(--bone)}
   nav.open .links a,nav.open .cta,nav.open .menu-foot{animation:up .6s var(--ease) both;animation-delay:calc(var(--i,0) * .06s + .08s)}
 }
+/* transição: o texto selecionado vai ao centro, cresce e some revelando a próxima tela */
+#warp{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;opacity:0;
+  background:radial-gradient(ellipse 70% 60% at 50% 50%,#4a0f0c,#000 75%)}
+.warp-label{font:700 64px/1 var(--display);letter-spacing:-.04em;color:var(--bone);white-space:nowrap;will-change:transform,opacity}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}
 @media(prefers-reduced-motion:reduce){header{transition:none}nav.open *{animation:none!important}}
 
@@ -386,9 +395,36 @@ const setMenu = open => {
   if (open) hd.classList.remove('hide');
 };
 menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
-nav.addEventListener('click', e => e.target.closest('a') && setMenu(false));
+nav.addEventListener('click', e => { if (reduced && e.target.closest('a')) setMenu(false); }); // com animação, o menu fecha dentro da transição
 addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); } });
 matchMedia('(min-width:861px)').addEventListener('change', e => e.matches && setMenu(false));
+
+/* transição entre seções */
+let warping = false;
+document.addEventListener('click', async e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.classList.contains('logo') || e.metaKey || e.ctrlKey) return;
+  const target = document.querySelector(a.getAttribute('href'));
+  if (!target || reduced) return; // sem animação: segue o comportamento normal do link
+  e.preventDefault();
+  if (warping) return;
+  warping = true;
+  const text = a.textContent.trim(), r = a.getBoundingClientRect(), from = parseFloat(getComputedStyle(a).fontSize);
+  const fs = Math.min(72, innerWidth * .88 / (text.length * .52));
+  const ov = document.createElement('div'), lab = document.createElement('div');
+  ov.id = 'warp'; ov.setAttribute('aria-hidden', 'true'); lab.className = 'warp-label'; lab.textContent = text; lab.style.fontSize = fs + 'px';
+  ov.append(lab); document.body.append(ov); document.documentElement.style.overflow = 'hidden';
+  const dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight / 2, opt = (d, x = {}) => ({ duration: d, fill: 'forwards', ...x });
+  ov.animate([{ opacity: 0 }, { opacity: 1 }], opt(380, { easing: 'ease-out' }));
+  await lab.animate([{ transform: `translate(${dx}px,${dy}px) scale(${from / fs})`, opacity: .9 }, { transform: 'none', opacity: 1 }], opt(750, { easing: 'cubic-bezier(.7,0,.2,1)' })).finished;
+  await new Promise(r => setTimeout(r, 200));
+  setMenu(false); // com a tela coberta: fecha o menu e pula para a seção
+  target.scrollIntoView({ behavior: 'instant' }); history.pushState(null, '', a.hash);
+  target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
+  ov.animate([{ opacity: 1 }, { opacity: 0 }], opt(900, { delay: 120, easing: 'ease-in' }));
+  await lab.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(12)', opacity: 0 }], opt(1000, { easing: 'cubic-bezier(.6,0,.9,.5)' })).finished;
+  ov.remove(); document.documentElement.style.overflow = ''; warping = false;
+});
 
 /* menu: indicador deslizante (desktop) e seção ativa */
 const links = nav.querySelector('.links'), ind = links.querySelector('.ind');
