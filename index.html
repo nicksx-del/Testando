@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String — estúdio de marca e produto digital</title>
+<meta name="description" content="A String desenha marcas e constrói produtos digitais que as pessoas lembram e usam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#000; --oxblood:#7a1512; --ember:#ff3b2f; --bone:#efeae4; --mute:#8d8782;
+  --line:rgba(239,234,228,.12);
+  --display:'Bricolage Grotesque',system-ui,sans-serif; --body:'Inter Tight',system-ui,sans-serif;
+  --gutter:clamp(20px,4vw,56px);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--bone);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--ember);outline-offset:4px;border-radius:4px}
+
+/* canvas 3D fixo atrás do conteúdo */
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+main,header,footer{position:relative;z-index:2}
+
+/* gradiente vermelho → preto do hero */
+.hero-bg{position:absolute;inset:0 0 auto 0;height:130vh;z-index:0;
+  background:linear-gradient(180deg,var(--oxblood) 0%,#3a0a09 38%,var(--ink) 78%)}
+
+header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;
+  padding:22px var(--gutter);backdrop-filter:blur(14px);background:linear-gradient(#0008,#0000)}
+.logo{font:700 24px/1 var(--display);letter-spacing:-.03em}
+nav{display:flex;gap:6px;align-items:center}
+nav a{padding:8px 14px;border-radius:999px;color:var(--mute);font-size:15px;transition:.2s}
+nav a:hover{color:var(--bone);background:#ffffff12}
+nav .cta{background:var(--bone);color:var(--ink);font-weight:500}
+nav .cta:hover{background:var(--ember);color:var(--ink)}
+@media(max-width:720px){nav a:not(.cta){display:none}}
+
+section{padding:clamp(90px,14vw,190px) var(--gutter);position:relative}
+.wrap{max-width:1280px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.04em;line-height:.95}
+h1{font-size:clamp(52px,10vw,150px)}
+h2{font-size:clamp(38px,6vw,88px)}
+h3{font-size:clamp(24px,2.6vw,36px);letter-spacing:-.025em;line-height:1.05}
+p.lead{font-size:clamp(18px,1.7vw,23px);color:var(--bone);max-width:34em;line-height:1.5}
+p.sub{color:var(--mute);max-width:36em}
+
+.hero{min-height:100svh;display:flex;align-items:flex-end;padding-bottom:clamp(48px,8vw,100px)}
+.hero h1{max-width:9em}
+.hero .row{display:flex;gap:32px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-top:40px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 28px;border-radius:999px;background:var(--bone);color:var(--ink);font-weight:500;transition:.25s}
+.btn:hover{background:var(--ember);transform:translateY(-2px)}
+.scroll-hint{color:var(--mute);font-size:14px}
+
+/* serviços */
+.manifesto h2{max-width:13em}
+.services{margin-top:clamp(60px,9vw,120px);border-top:1px solid var(--line)}
+.service{display:grid;grid-template-columns:1fr 1.2fr;gap:24px;padding:36px 0;border-bottom:1px solid var(--line);transition:.3s}
+.service:hover{padding-left:16px}
+.service p{color:var(--mute);max-width:32em}
+@media(max-width:720px){.service{grid-template-columns:1fr}}
+
+/* portfólio: cada projeto ocupa uma tela, o 3D à direita muda de forma */
+.work-head{padding-bottom:0}
+.project{min-height:100svh;display:flex;align-items:center;padding:60px var(--gutter)}
+.project .wrap{width:100%}
+.project .txt{max-width:460px}
+.project .tags{color:var(--mute);font-size:15px;margin:18px 0 22px}
+.project .stat{display:flex;gap:36px;margin-top:34px;padding-top:24px;border-top:1px solid var(--line)}
+.project .stat b{display:block;font:700 34px/1 var(--display);letter-spacing:-.03em}
+.project .stat span{color:var(--mute);font-size:14px}
+@media(max-width:900px){.project .txt{max-width:none;background:#000a;backdrop-filter:blur(10px);padding:24px;border-radius:20px}}
+
+/* processo: sequência real, por isso numerada */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:70px}
+.step{padding-top:22px;border-top:1px solid var(--line)}
+.step i{font:700 15px var(--display);font-style:normal;color:var(--ember)}
+.step h3{margin:14px 0 10px}
+.step p{color:var(--mute);font-size:16px}
+@media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+
+/* contato */
+.contact{min-height:90svh;display:flex;align-items:center;text-align:center;
+  background:radial-gradient(ellipse 80% 55% at 50% 110%,var(--oxblood),transparent 70%)}
+.contact .wrap{display:flex;flex-direction:column;align-items:center;gap:36px}
+.contact h2{font-size:clamp(44px,9vw,130px)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px var(--gutter);color:var(--mute);font-size:14px;border-top:1px solid var(--line);background:#000}
+
+/* revelar ao rolar */
+.rv{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header>
+  <a href="#topo" class="logo" aria-label="String, início">String</a>
+  <nav>
+    <a href="#servicos">Serviços</a><a href="#portfolio">Portfólio</a><a href="#processo">Processo</a>
+    <a href="#contato" class="cta">Fale conosco</a>
+  </nav>
+</header>
+
+<main id="topo">
+  <section class="hero" data-obj="0" data-x=".42">
+    <div class="wrap" style="width:100%">
+      <h1 class="rv">Marcas e produtos que se conectam.</h1>
+      <div class="row">
+        <p class="lead rv" style="--d:.15s">A String é um estúdio que une design e tecnologia para criar identidades, sites e aplicativos que as pessoas lembram e usam.</p>
+        <a href="#portfolio" class="btn rv" style="--d:.3s">Ver trabalhos</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="manifesto" id="servicos" data-obj="0" data-x="-.5">
+    <div class="wrap">
+      <h2 class="rv">Cada projeto começa com um fio solto e termina num todo coerente.</h2>
+      <div class="services">
+        <article class="service rv"><h3>Identidade de marca</h3><p>Estratégia, nome, logotipo e sistema visual. Tudo o que faz sua empresa ser reconhecida em um segundo.</p></article>
+        <article class="service rv"><h3>Sites e plataformas</h3><p>Sites rápidos, com animação e conteúdo fácil de editar, pensados para converter visitas em conversas.</p></article>
+        <article class="service rv"><h3>Produtos digitais</h3><p>Aplicativos e sistemas desenhados com quem vai usar, do protótipo ao código em produção.</p></article>
+        <article class="service rv"><h3>Experiências em 3D</h3><p>Demonstrações interativas de produto, ambientes e visualizações que mostram o que fotos não alcançam.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="work-head" id="portfolio" data-obj="0" data-x=".5">
+    <div class="wrap"><h2 class="rv">Trabalhos recentes</h2>
+      <p class="sub rv" style="--d:.1s;margin-top:18px">Exemplos ilustrativos. Troque pelos seus cases reais.</p></div>
+  </section>
+
+  <section class="project" data-obj="1" data-x=".42"><div class="wrap"><div class="txt">
+    <h3 class="rv">Aurora Bank</h3><p class="tags rv">Identidade · App mobile</p>
+    <p class="rv">Um banco digital que trocou o visual frio por uma marca próxima, com app que abre a conta em três minutos.</p>
+    <div class="stat rv"><div><b>+62%</b><span>contas abertas</span></div><div><b>4,8</b><span>nota nas lojas</span></div></div>
+  </div></div></section>
+
+  <section class="project" data-obj="2" data-x=".42"><div class="wrap"><div class="txt">
+    <h3 class="rv">Órbita Energia</h3><p class="tags rv">Site · Experiência 3D</p>
+    <p class="rv">Visualização 3D interativa das usinas, que ajudou o time comercial a explicar projetos complexos numa única reunião.</p>
+    <div class="stat rv"><div><b>2×</b><span>propostas fechadas</span></div><div><b>38s</b><span>tempo médio de interação</span></div></div>
+  </div></div></section>
+
+  <section class="project" data-obj="3" data-x=".42"><div class="wrap"><div class="txt">
+    <h3 class="rv">Malha Logística</h3><p class="tags rv">Plataforma · Painel de dados</p>
+    <p class="rv">Painel que reúne entregas, rotas e atrasos em uma tela só, para a operação decidir em tempo real.</p>
+    <div class="stat rv"><div><b>−31%</b><span>atrasos</span></div><div><b>1 tela</b><span>no lugar de 7 sistemas</span></div></div>
+  </div></div></section>
+
+  <section id="processo" data-obj="0" data-x="-.5">
+    <div class="wrap">
+      <h2 class="rv">Como trabalhamos</h2>
+      <div class="steps">
+        <div class="step rv"><i>1</i><h3>Entender</h3><p>Conversamos com você e com seus clientes para achar o problema certo.</p></div>
+        <div class="step rv" style="--d:.1s"><i>2</i><h3>Desenhar</h3><p>Conceito, protótipo e testes antes de qualquer linha de código.</p></div>
+        <div class="step rv" style="--d:.2s"><i>3</i><h3>Construir</h3><p>Desenvolvimento em ciclos curtos, com entregas que você vê funcionando.</p></div>
+        <div class="step rv" style="--d:.3s"><i>4</i><h3>Evoluir</h3><p>Medimos o resultado e continuamos melhorando depois do lançamento.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contato" data-obj="0" data-x="0">
+    <div class="wrap">
+      <h2 class="rv">Vamos tecer algo juntos?</h2>
+      <a class="btn rv" style="--d:.15s" href="mailto:contato@string.com.br">contato@string.com.br</a>
+    </div>
+  </section>
+</main>
+<footer><span>© 2026 String</span><span>Feito com cuidado no Brasil</span></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ---------- revelar ao rolar ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+/* ---------- 3D ---------- */
+const canvas = document.getElementById('stage');
+if (window.THREE && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(45, 1, .1, 50); cam.position.z = 6;
+  const EMBER = 0xff3b2f;
+  const mat = () => new THREE.LineBasicMaterial({ color: EMBER, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+
+  // feixe de fios torcidos em volta de uma curva: o "string" da marca
+  function bundle(points, strands, radius, twists) {
+    const curve = new THREE.CatmullRomCurve3(points, true), SEG = 360, f = curve.computeFrenetFrames(SEG, true), g = new THREE.Group();
+    for (let s = 0; s < strands; s++) {
+      const pts = [];
+      for (let k = 0; k <= SEG; k++) {
+        const t = k / SEG, i = k % SEG, a = s / strands * Math.PI * 2 + t * Math.PI * 2 * twists;
+        pts.push(curve.getPointAt(t % 1).addScaledVector(f.normals[i], Math.cos(a) * radius).addScaledVector(f.binormals[i], Math.sin(a) * radius));
+      }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat()));
+    }
+    return g;
+  }
+  const circle = (r, n = 64) => Array.from({ length: n }, (_, i) => new THREE.Vector3(Math.cos(i / n * 6.2832) * r, Math.sin(i / n * 6.2832) * r, 0));
+  const knot = (n = 120) => Array.from({ length: n }, (_, i) => { const t = i / n * 6.2832, r = 1.1 + .45 * Math.cos(3 * t); return new THREE.Vector3(r * Math.cos(2 * t), r * Math.sin(2 * t), .6 * Math.sin(3 * t)); });
+  const eight = (n = 100) => Array.from({ length: n }, (_, i) => { const t = i / n * 6.2832; return new THREE.Vector3(1.7 * Math.sin(t), 1.0 * Math.sin(2 * t), .8 * Math.cos(t)); });
+
+  const sphere = new THREE.Points(new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: 1800 }, (_, i) => { const y = 1 - i / 900, r = Math.sqrt(1 - y * y), a = i * 2.39996; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(1.5); })),
+    new THREE.PointsMaterial({ color: EMBER, size: .02, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const ico = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.5, 2)), mat());
+
+  // índice = data-obj das seções
+  const objs = [bundle(knot(), 22, .16, 3), ico, bundle(eight(), 18, .14, 4), sphere];
+  objs.forEach(o => { scene.add(o); o.visible = false; o.userData = { op: 0, x: 0 }; });
+
+  let active = 0, targetX = .42, scrollY = 0, mx = 0, my = 0;
+  const sio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { active = +e.target.dataset.obj; targetX = +e.target.dataset.x; } }), { rootMargin: '-50% 0px -50% 0px' });
+  document.querySelectorAll('[data-obj]').forEach(s => sio.observe(s));
+  addEventListener('scroll', () => scrollY = window.scrollY, { passive: true });
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+
+  const clock = new THREE.Clock(), lerp = (a, b, k) => a + (b - a) * k;
+  (function loop() {
+    const dt = clock.getDelta(), half = Math.tan(cam.fov * Math.PI / 360) * cam.position.z * cam.aspect, narrow = innerWidth < 900;
+    objs.forEach((o, i) => {
+      const u = o.userData, on = i === active;
+      u.op = lerp(u.op, on ? (narrow ? .45 : 1) : 0, .06);
+      o.visible = u.op > .01;
+      if (!o.visible) return;
+      u.x = lerp(u.x, narrow ? 0 : targetX * half, .05);
+      o.position.set(u.x, lerp(o.position.y, -my * .4, .05), 0);
+      o.scale.setScalar(narrow ? .75 : 1);
+      o.rotation.y += dt * .25; o.rotation.x = lerp(o.rotation.x, scrollY * .0012 + my * .5, .05); o.rotation.z = lerp(o.rotation.z, mx * .4, .05);
+      (o.isGroup ? o.children : [o]).forEach(c => c.material.opacity = u.op * (o.isGroup ? .55 : .9));
+    });
+    renderer.render(scene, cam);
+    requestAnimationFrame(loop);
+  })();
+}
+</script>
+</body>
+</html>
