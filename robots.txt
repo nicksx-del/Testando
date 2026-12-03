@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+# ao publicar, adicione: Sitemap: https://seudominio.com.br/sitemap.xml

@@ -9,6 +9,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="String — estúdio de marca e produto digital">
 <meta property="og:description" content="Identidade, sites, aplicativos e experiências em 3D.">
+<meta property="og:image" content="og.png"><!-- ao publicar, troque por a URL absoluta, ex.: https://seudominio.com.br/og.png -->
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"String","description":"Estúdio de marca e produto digital","email":"contato@string.com.br"}</script>
 <!-- Para o link render preview no WhatsApp/LinkedIn: adicione og:image com URL absoluta (1200x630) ao publicar. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Cg fill='none' stroke='%23ff3b2f' stroke-width='2'%3E%3Cellipse cx='16' cy='16' rx='11' ry='5' transform='rotate(-35 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='5' transform='rotate(35 16 16)'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -118,6 +121,8 @@ blockquote footer{all:unset;display:block;margin-top:26px;font:400 15px var(--bo
 .project .wrap{display:grid;grid-template-columns:5fr 6fr;gap:clamp(30px,6vw,90px);align-items:center;min-height:74svh}
 .project:nth-of-type(even) .wrap{grid-template-columns:6fr 5fr}
 .project:nth-of-type(even) .shot{order:-1}
+.project{touch-action:pan-y;cursor:grab;user-select:none}
+.project:active{cursor:grabbing}
 .project .tags{margin:16px 0 22px}
 .project .tags li{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px;color:var(--mute);margin:0 6px 6px 0}
 .project .stat{display:flex;gap:40px;margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
@@ -145,6 +150,11 @@ blockquote footer{all:unset;display:block;margin-top:26px;font:400 15px var(--bo
 @media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.steps{grid-template-columns:1fr}}
 
+.bold{background:linear-gradient(160deg,var(--ember),#c2241b);color:var(--ink)}
+.bold p,.bold .sub{color:#000000bd}
+.bold .step{border-color:#00000040}
+.bold .step i{color:var(--ink)}
+
 /* contato */
 .contact{background:radial-gradient(ellipse 80% 55% at 50% 115%,var(--oxblood),transparent 70%)}
 .contact .wrap{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,100px);align-items:start}
@@ -154,6 +164,9 @@ form{display:grid;gap:16px;padding:clamp(22px,3vw,36px);border-radius:24px;borde
 label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 input,select,textarea{font:400 16px var(--body);color:var(--bone);background:#ffffff0a;border:1px solid var(--line);border-radius:12px;padding:13px 14px;width:100%}
 select option{background:#111}
+form .err{color:#ff8a80;font-size:14px;margin:0}
+.wa{position:fixed;right:20px;bottom:20px;z-index:30;padding:13px 20px;border-radius:999px;background:#25d366;color:#000;font:500 15px var(--body);box-shadow:0 10px 30px -10px #000}
+.wa[hidden]{display:none}
 textarea{min-height:120px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ember);outline-offset:1px;border-color:transparent}
 @media(max-width:860px){.contact .wrap{grid-template-columns:1fr}}
@@ -237,11 +250,11 @@ footer.site .copy{grid-column:1/-1;padding-top:26px;border-top:1px solid var(--l
   </section>
 
   <section id="portfolio" data-obj="0" data-x="0" data-op=".22" data-s="1.2" style="padding-bottom:0">
-    <div class="wrap sec-head" style="margin-bottom:0"><h2 class="rv">Trabalhos recentes</h2><p class="sub rv" style="--d:.1s">Três projetos que mostram como marca, produto e tecnologia trabalham juntos.</p></div>
+    <div class="wrap sec-head" style="margin-bottom:0"><h2 class="rv">Trabalhos recentes</h2><p class="sub rv" style="--d:.1s">Três projetos que mostram como marca, produto e tecnologia trabalham juntos. Arraste sobre eles para girar a malha 3D.</p></div>
   </section>
 
   <!-- as prévias abaixo são desenhadas em CSS; troque cada .shot por <img> com a captura real do projeto -->
-  <section class="project" style="--gx:85%" data-obj="1" data-x="0" data-op=".4" data-s="1.25"><div class="wrap">
+  <section class="project" style="--gx:85%" data-obj="1" data-x="0" data-op=".3" data-s="1.25"><div class="wrap">
     <div><h3 class="rv">Aurora Bank</h3><ul class="tags rv"><li>Identidade</li><li>App mobile</li></ul>
       <p class="rv">Um banco digital que trocou o visual frio por uma marca próxima, com app que abre a conta em três minutos.</p>
       <div class="stat rv"><div><b>+62%</b><span>contas abertas</span></div><div><b>4,8</b><span>nota nas lojas</span></div></div></div>
@@ -250,7 +263,7 @@ footer.site .copy{grid-column:1/-1;padding-top:26px;border-top:1px solid var(--l
       <div class="blk" style="--h:44px"></div><div class="blk" style="--h:44px"></div><div class="blk" style="--c:span 4;--h:44px"></div></div></figure>
   </div></section>
 
-  <section class="project" style="--gx:15%" data-obj="2" data-x="0" data-op=".4" data-s="1.25"><div class="wrap">
+  <section class="project" style="--gx:15%" data-obj="2" data-x="0" data-op=".3" data-s="1.25"><div class="wrap">
     <div><h3 class="rv">Órbita Energia</h3><ul class="tags rv"><li>Site</li><li>Experiência 3D</li></ul>
       <p class="rv">Visualização 3D interativa das usinas, que ajudou o time comercial a explicar projetos complexos numa única reunião.</p>
       <div class="stat rv"><div><b>2×</b><span>propostas fechadas</span></div><div><b>38 s</b><span>de interação média</span></div></div></div>
@@ -259,7 +272,7 @@ footer.site .copy{grid-column:1/-1;padding-top:26px;border-top:1px solid var(--l
       <div class="blk hot" style="--h:150px"></div><div class="blk" style="--c:span 3;--h:56px"></div><div class="blk" style="--c:span 3;--h:56px"></div></div></figure>
   </div></section>
 
-  <section class="project" style="--gx:85%" data-obj="3" data-x="0" data-op=".4" data-s="1.25"><div class="wrap">
+  <section class="project" style="--gx:85%" data-obj="3" data-x="0" data-op=".3" data-s="1.25"><div class="wrap">
     <div><h3 class="rv">Malha Logística</h3><ul class="tags rv"><li>Plataforma</li><li>Painel de dados</li></ul>
       <p class="rv">Painel que reúne entregas, rotas e atrasos em uma tela só, para a operação decidir em tempo real.</p>
       <div class="stat rv"><div><b>−31%</b><span>de atrasos</span></div><div><b>1 tela</b><span>no lugar de 7 sistemas</span></div></div></div>
@@ -268,7 +281,7 @@ footer.site .copy{grid-column:1/-1;padding-top:26px;border-top:1px solid var(--l
       <div class="bars"><b style="height:38%"></b><b style="height:62%"></b><b style="height:48%"></b><b style="height:80%"></b><b style="height:58%"></b><b style="height:92%"></b><b style="height:70%"></b></div></div></figure>
   </div></section>
 
-  <section id="processo" data-obj="0" data-x="0" data-op=".22" data-s="1.2">
+  <section id="processo" class="bold" data-obj="0" data-x="0" data-op="0" data-s="1">
     <div class="wrap">
       <div class="sec-head"><h2 class="rv">Como trabalhamos</h2><p class="sub rv" style="--d:.1s">Quatro etapas, com entregas que você acompanha do começo ao fim.</p></div>
       <div class="steps">
@@ -291,6 +304,7 @@ footer.site .copy{grid-column:1/-1;padding-top:26px;border-top:1px solid var(--l
         <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
         <label>O que você precisa<select name="servico"><option>Identidade de marca</option><option>Site ou plataforma</option><option>Produto digital</option><option>Experiência em 3D</option><option>Ainda não sei</option></select></label>
         <label>Conte um pouco sobre o projeto<textarea name="mensagem" required></textarea></label>
+        <p class="err" role="alert"></p>
         <button class="btn" type="submit">Enviar briefing</button>
       </form>
     </div>
@@ -302,10 +316,11 @@ footer.site .copy{grid-column:1/-1;padding-top:26px;border-top:1px solid var(--l
     <p style="max-width:26em">Estúdio de marca e produto digital. Design e tecnologia no mesmo time.</p></div>
   <div><h4>Navegação</h4><ul><li><a href="#servicos">Serviços</a></li><li><a href="#portfolio">Portfólio</a></li><li><a href="#processo">Processo</a></li><li><a href="#contato">Contato</a></li></ul></div>
   <div><h4>Redes</h4><ul><li><a href="https://www.instagram.com/" rel="noopener">Instagram</a></li><li><a href="https://www.linkedin.com/" rel="noopener">LinkedIn</a></li><li><a href="mailto:contato@string.com.br">contato@string.com.br</a></li></ul></div>
-  <p class="copy">© 2026 String. Todos os direitos reservados.</p>
+  <p class="copy">© 2026 String. Todos os direitos reservados. <a href="privacidade.html" style="text-decoration:underline">Política de privacidade</a></p>
 </footer>
+<a id="wa" class="wa" hidden target="_blank" rel="noopener">Conversar no WhatsApp</a>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.r128.min.js" defer></script>
 <script>
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -320,6 +335,22 @@ requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('load
 /* revelar ao rolar */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
 document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+/* conversão: preencha para ativar */
+const FORM_ENDPOINT = ''; // ex.: 'https://formspree.io/f/xxxxxxx'. Vazio = abre o e-mail do visitante
+const WA_NUMBER = '';     // ex.: '5511912345678' (DDI+DDD+número). Vazio = botão fica oculto
+if (WA_NUMBER) { const wa = document.getElementById('wa'); wa.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent('Olá! Vim pelo site da String.'); wa.hidden = false; }
+const form = document.querySelector('form');
+form.addEventListener('submit', async e => {
+  if (!FORM_ENDPOINT) return;
+  e.preventDefault();
+  const btn = form.querySelector('button'), err = form.querySelector('.err'); err.textContent = ''; btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const r = await fetch(FORM_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
+    if (!r.ok) throw 0;
+    form.innerHTML = '<p class="lead" role="status">Recebemos seu briefing. Respondemos em até 2 dias úteis.</p>';
+  } catch (_) { err.textContent = 'Não foi possível enviar. Tente de novo ou escreva para contato@string.com.br.'; btn.disabled = false; btn.textContent = 'Enviar briefing'; }
+});
 
 /* menu mobile */
 const menu = document.querySelector('.menu'), nav = document.getElementById('nav');
@@ -336,14 +367,14 @@ const spy = new IntersectionObserver(es => es.forEach(e => {
 document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
 
 /* ---------- 3D ---------- */
-(function () {
+addEventListener('DOMContentLoaded', function () {
   let renderer;
   try {
     if (!window.THREE || reduced) throw 0;
     renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('stage'), antialias: true, alpha: true });
   } catch (_) { root.classList.add('no3d'); return; } // sem WebGL ou movimento reduzido: aparece o emblema estático
 
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 900 ? 1.5 : 2));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 50); cam.position.z = 6;
   const EMBER = 0xff3b2f, SEG = 360;
   const mat = () => new THREE.LineBasicMaterial({ color: EMBER, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -371,19 +402,21 @@ document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
   const objs = [bundle(knot(), 22, .16, 3), ico, bundle(eight(), 18, .14, 4), sphere]; // índice = data-obj
   objs.forEach(o => { scene.add(o); o.visible = false; o.userData = { op: 0, x: 0, s: 1 }; });
 
-  let active = 0, tx = .5, top = 1, ts = 1, scrollY = 0, mx = 0, my = 0;
+  let spin = 0, drag = false, lx = 0, active = 0, tx = .5, top = 1, ts = 1, scrollY = 0, mx = 0, my = 0;
   const sio = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     const d = e.target.dataset; active = +d.obj; tx = +d.x; top = +(d.op ?? 1); ts = +(d.s ?? 1);
   }), { rootMargin: '-50% 0px -50% 0px' });
   document.querySelectorAll('[data-obj]').forEach(s => sio.observe(s));
   addEventListener('scroll', () => scrollY = window.scrollY, { passive: true });
-  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+  document.querySelectorAll('.project').forEach(p => p.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; }));
+  addEventListener('pointerup', () => drag = false); addEventListener('pointercancel', () => drag = false);
+  addEventListener('pointermove', e => { if (drag) { spin += (e.clientX - lx) * .004; lx = e.clientX; } mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
   function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
   const clock = new THREE.Clock(), t0 = performance.now(), lerp = (a, b, k) => a + (b - a) * k, ease = t => 1 - Math.pow(1 - t, 3);
-  let introDone = false, first = true;
+  let introDone = false, first = true, wasAny = true;
   (function loop() {
     const dt = clock.getDelta(), half = Math.tan(cam.fov * Math.PI / 360) * cam.position.z * cam.aspect, narrow = innerWidth < 900;
 
@@ -394,23 +427,26 @@ document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
       if (p === 1) introDone = true;
     }
 
+    const sp = spin; spin *= .94; let any = false;
     objs.forEach((o, i) => {
       const u = o.userData, on = i === active;
       u.op = lerp(u.op, on ? top * (narrow ? .6 : 1) : 0, .06);
       o.visible = u.op > .01;
       if (!o.visible) return;
+      any = true;
       u.x = lerp(u.x, narrow ? 0 : tx * half, .05);
       u.s = lerp(u.s, ts * (narrow ? .75 : 1), .05);
       o.position.set(u.x, lerp(o.position.y, -my * .4, .05), 0);
       o.scale.setScalar(u.s);
-      o.rotation.y += dt * .25; o.rotation.x = lerp(o.rotation.x, scrollY * .0012 + my * .5, .05); o.rotation.z = lerp(o.rotation.z, mx * .4, .05);
+      o.rotation.y += dt * .25 + sp; o.rotation.x = lerp(o.rotation.x, scrollY * .0012 + my * .5, .05); o.rotation.z = lerp(o.rotation.z, mx * .4, .05);
       (o.isGroup ? o.children : [o]).forEach(c => c.material.opacity = u.op * (o.isGroup ? .55 : .9));
     });
-    renderer.render(scene, cam);
+    if (any || wasAny) renderer.render(scene, cam); // economiza GPU quando a seção não usa o 3D
+    wasAny = any;
     if (first) { first = false; root.classList.add('ready'); }
     requestAnimationFrame(loop);
   })();
-})();
+});
 </script>
 </body>
 </html>
