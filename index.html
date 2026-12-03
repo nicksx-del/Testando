@@ -29,6 +29,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 body{background:var(--ink);color:var(--bone);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--ember);outline-offset:4px;border-radius:6px}
+[tabindex='-1']:focus{outline:none} /* seção que recebe foco ao chegar pela transição */
 ul{list-style:none;padding:0}
 
 #stage{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.4s}
@@ -82,11 +83,8 @@ nav{display:contents}
   nav.open .links a,nav.open .cta,nav.open .menu-foot{animation:up .6s var(--ease) both;animation-delay:calc(var(--i,0) * .06s + .08s)}
 }
 /* cursor em pirâmide: segue a opção clicável mais próxima */
-.cur{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;transition:opacity .25s}
+.cur{position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none;opacity:0;transition:opacity .25s}
 .cur.on{opacity:1}.cur.hide{opacity:0}
-.cur i{display:block;width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--ember);clip-path:polygon(0 0,100% 50%,0 100%);transition:transform .2s var(--ease),background .25s}
-.cur.snap i{background:var(--bone)}
-.cur.down i{transform:scale(.7)}
 .has-cursor,.has-cursor *{cursor:none!important}
 .has-cursor input,.has-cursor textarea{cursor:text!important}
 .has-cursor select{cursor:default!important}
@@ -412,7 +410,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.conta
 matchMedia('(min-width:861px)').addEventListener('change', e => e.matches && setMenu(false));
 
 /* transição entre seções */
-let warping = false;
+let warping = false, pyr = null; // pyr = pirâmide 3D do cursor (definida mais abaixo, só em desktop com WebGL)
 document.addEventListener('click', async e => {
   const a = e.target.closest('a[href^="#"]');
   if (!a || a.classList.contains('logo') || e.metaKey || e.ctrlKey) return;
@@ -422,19 +420,25 @@ document.addEventListener('click', async e => {
   if (warping) return;
   warping = true;
   const text = a.textContent.trim(), r = a.getBoundingClientRect(), from = parseFloat(getComputedStyle(a).fontSize);
-  const fs = Math.min(72, innerWidth * .88 / (text.length * .52));
+  const fs = Math.min(pyr ? 44 : 72, innerWidth * .85 / (text.length * .52));
   const ov = document.createElement('div'), lab = document.createElement('div');
   ov.id = 'warp'; ov.setAttribute('aria-hidden', 'true'); lab.className = 'warp-label'; lab.textContent = text; lab.style.fontSize = fs + 'px';
   ov.append(lab); document.body.append(ov); document.documentElement.style.overflow = 'hidden';
   const dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight / 2, opt = (d, x = {}) => ({ duration: d, fill: 'forwards', ...x });
   ov.animate([{ opacity: 0 }, { opacity: 1 }], opt(380, { easing: 'ease-out' }));
-  await lab.animate([{ transform: `translate(${dx}px,${dy}px) scale(${from / fs})`, opacity: .9 }, { transform: 'none', opacity: 1 }], opt(750, { easing: 'cubic-bezier(.7,0,.2,1)' })).finished;
-  await new Promise(r => setTimeout(r, 200));
+  if (pyr) { // a pirâmide voa até o centro e o nome da seção aparece embaixo dela
+    lab.animate([{ opacity: 0, transform: 'translateY(140px)' }, { opacity: 1, transform: 'translateY(120px)' }], opt(600, { delay: 350, easing: 'ease-out' }));
+    await pyr.fly(innerWidth / 2, innerHeight / 2, 850, r.left + r.width / 2, r.top + r.height / 2);
+  } else {
+    await lab.animate([{ transform: `translate(${dx}px,${dy}px) scale(${from / fs})`, opacity: .9 }, { transform: 'none', opacity: 1 }], opt(750, { easing: 'cubic-bezier(.7,0,.2,1)' })).finished;
+  }
+  await new Promise(r => setTimeout(r, 250));
   setMenu(false); // com a tela coberta: fecha o menu e pula para a seção
   target.scrollIntoView({ behavior: 'instant' }); history.pushState(null, '', a.hash);
   target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
   ov.animate([{ opacity: 1 }, { opacity: 0 }], opt(900, { delay: 120, easing: 'ease-in' }));
-  await lab.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(12)', opacity: 0 }], opt(1000, { easing: 'cubic-bezier(.6,0,.9,.5)' })).finished;
+  if (pyr) await Promise.all([pyr.open(1100), lab.animate([{ transform: 'translateY(120px)', opacity: 1 }, { transform: 'translateY(120px) scale(2.5)', opacity: 0 }], opt(700, { easing: 'ease-in' })).finished]);
+  else await lab.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(12)', opacity: 0 }], opt(1000, { easing: 'cubic-bezier(.6,0,.9,.5)' })).finished;
   ov.remove(); document.documentElement.style.overflow = ''; warping = false;
 });
 
@@ -453,56 +457,95 @@ const spy = new IntersectionObserver(es => es.forEach(e => {
 }), { rootMargin: '-45% 0px -50% 0px' });
 document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
 
-/* cursor em pirâmide: gruda na opção clicável mais próxima e aponta para ela; o clique segue a mesma transição */
-if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-  const cur = document.createElement('div'); cur.className = 'cur'; cur.innerHTML = '<i></i>'; cur.setAttribute('aria-hidden', 'true'); document.body.append(cur);
-  root.classList.add('has-cursor');
-  const SNAP = 70, k = reduced ? 1 : .22;
-  let px = -99, py = -99, x = -99, y = -99, ang = -135, sc = 1, snap = null, raf = 0, field = false;
-  const items = () => [...document.querySelectorAll('a[href],button:not([disabled])')].filter(el => !el.closest('[inert],#warp'));
-  function nearest() {
-    let best = null, bd = SNAP;
-    for (const el of items()) {
-      const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
-      const d = Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom));
-      if (d < bd) { bd = d; best = el; }
+/* cursor: pirâmide 3D girando. Gruda na opção clicável mais próxima; no clique voa ao centro e "abre" (mesma transição das seções) */
+addEventListener('DOMContentLoaded', function () { // o Three.js é carregado com defer: espera ele existir
+if (matchMedia('(hover:hover) and (pointer:fine)').matches && window.THREE) {
+  let R = null;
+  try { R = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (_) { /* sem WebGL: fica o cursor normal */ }
+  if (R) {
+    const cv = R.domElement; cv.className = 'cur'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
+    root.classList.add('has-cursor'); R.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const scn = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000); // 1 unidade = 1 pixel da tela
+    scn.add(new THREE.AmbientLight(0xffffff, .5)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(.6, 1, .8); scn.add(dl);
+    // pirâmide de base quadrada feita de 6 triângulos soltos, para poder "abrir"
+    const A = new THREE.Vector3(0, 1, 0), B = [[1, -.6, 1], [1, -.6, -1], [-1, -.6, -1], [-1, -.6, 1]].map(v => new THREE.Vector3(...v)), grp = new THREE.Group(); scn.add(grp);
+    const faces = [[A, B[0], B[1]], [A, B[1], B[2]], [A, B[2], B[3]], [A, B[3], B[0]], [B[0], B[2], B[1]], [B[0], B[3], B[2]]].map(t => {
+      const g = new THREE.BufferGeometry().setFromPoints(t); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xff3b2f, side: THREE.DoubleSide, flatShading: true, transparent: true }));
+      m.add(new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: 0xefeae4, transparent: true })));
+      m.userData.dir = t[0].clone().add(t[1]).add(t[2]).normalize(); grp.add(m); return m;
+    });
+    const BASE = 13, SNAP = 70, k = reduced ? 1 : .22, st = { x: -99, y: -99, S: BASE, spin: 2.2, ex: 0, al: 1 };
+    let w = 0, h = 0, px = -99, py = -99, snap = null, field = false, shown = false, free = false, down = false, raf = 0, last = 0, yaw = 0;
+    const size = () => { w = innerWidth; h = innerHeight; R.setSize(w, h, false); Object.assign(cam, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 }); cam.updateProjectionMatrix(); };
+    size(); addEventListener('resize', size);
+
+    const items = () => [...document.querySelectorAll('a[href],button:not([disabled])')].filter(el => !el.closest('[inert],#warp'));
+    function nearest() {
+      let best = null, bd = SNAP;
+      for (const el of items()) {
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
+        const d = Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom));
+        if (d < bd) { bd = d; best = el; }
+      }
+      return best;
     }
-    return best;
+    function goal() {
+      if (!snap) return { x: px, y: py, S: BASE };
+      const r = snap.getBoundingClientRect(), nx = Math.min(Math.max(px, r.left), r.right), ny = Math.min(Math.max(py, r.top), r.bottom), d = Math.hypot(px - nx, py - ny);
+      if (d < 1) return { x: px, y: py, S: BASE * 1.5 };                               // sobre a opção: fica no ponteiro, maior
+      return { x: nx + (px - nx) / d * 22, y: ny + (py - ny) / d * 22, S: BASE * 1.2 }; // encosta na borda da opção
+    }
+    function frame(now) {
+      const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+      if (!free) { const g = goal(); st.x += (g.x - st.x) * k; st.y += (g.y - st.y) * k; st.S += (g.S * (down ? .75 : 1) - st.S) * k; }
+      yaw += reduced ? 0 : dt * (snap && !free ? 4.5 : st.spin); // gira sempre; mais rápido quando gruda numa opção
+      grp.position.set(st.x - w / 2, h / 2 - st.y, 0); grp.scale.setScalar(st.S); grp.rotation.set(.5, yaw, 0);
+      faces.forEach(f => { f.position.copy(f.userData.dir).multiplyScalar(st.ex * 2.2); f.material.opacity = f.children[0].material.opacity = st.al; });
+      R.render(scn, cam);
+      raf = shown || free ? requestAnimationFrame(frame) : 0;
+    }
+    const wake = () => raf || (raf = requestAnimationFrame(frame));
+    function update() {
+      const s = field ? null : nearest();
+      if (s !== snap) { snap && snap.classList.remove('near'); s && s.classList.add('near'); snap = s; }
+      const link = snap && snap.closest('.links a'); if (link) place(link); else if (!snap) place(current());
+      wake();
+    }
+    addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      px = e.clientX; py = e.clientY; field = !!(e.target.closest && e.target.closest('input,select,textarea'));
+      if (st.x < 0) { st.x = px; st.y = py; }
+      shown = true; cv.classList.add('on'); cv.classList.toggle('hide', field); update();
+    });
+    addEventListener('scroll', () => px >= 0 && update(), { passive: true });
+    document.addEventListener('mouseleave', () => { shown = false; cv.classList.remove('on'); });
+    addEventListener('pointerdown', () => down = true); addEventListener('pointerup', () => down = false);
+
+    // animações da transição
+    const tw = (ms, ease, fn) => new Promise(res => { const t0 = performance.now(); (function s(n) { const t = Math.min(1, (n - t0) / ms); fn(ease(t)); t < 1 ? requestAnimationFrame(s) : res(); })(t0); });
+    const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, cubic = t => t * t * t;
+    pyr = {
+      async fly(tx, ty, ms, fx, fy) { // voa até (tx,ty) crescendo e girando mais rápido
+        free = true; cv.classList.add('on'); cv.classList.remove('hide'); if (!shown) { st.x = fx; st.y = fy; }
+        wake(); const x0 = st.x, y0 = st.y, S0 = st.S;
+        await tw(ms, inOut, t => { st.x = x0 + (tx - x0) * t; st.y = y0 + (ty - y0) * t; st.S = S0 + (70 - S0) * t; st.spin = 2.2 + 7 * t; });
+      },
+      async open(ms) { // as faces se afastam, a pirâmide cresce além da tela e some
+        await tw(ms, cubic, t => { st.ex = t; st.S = 70 + 1800 * t * t; st.al = 1 - Math.max(0, (t - .5) / .5); });
+        Object.assign(st, { ex: 0, al: 0, S: BASE, spin: 2.2, x: px, y: py }); free = false; cv.classList.toggle('on', shown);
+        await tw(300, t => t, t => st.al = t);
+      }
+    };
+
+    // clicar perto de uma opção equivale a clicar nela (e dispara a mesma transição)
+    document.addEventListener('click', e => {
+      if (!snap || warping || e.detail === 0 || snap.contains(e.target) || field) return;
+      e.preventDefault(); e.stopPropagation(); snap.click();
+    }, true);
   }
-  function goal() {
-    if (!snap) return { x: px, y: py, a: -135, s: 1 };
-    const r = snap.getBoundingClientRect(), nx = Math.min(Math.max(px, r.left), r.right), ny = Math.min(Math.max(py, r.top), r.bottom), d = Math.hypot(px - nx, py - ny);
-    if (d < 1) return { x: px, y: py, a: -135, s: 1.5 };   // sobre a opção: fica no ponteiro, maior
-    const ux = (px - nx) / d, uy = (py - ny) / d;
-    return { x: nx + ux * 16, y: ny + uy * 16, a: Math.atan2(-uy, -ux) * 180 / Math.PI, s: 1.15 }; // ponta encosta na borda e aponta para a opção
-  }
-  function tick() {
-    const g = goal(), da = ((g.a - ang + 540) % 360) - 180;
-    x += (g.x - x) * k; y += (g.y - y) * k; ang += da * k; sc += (g.s - sc) * k;
-    cur.style.transform = `translate(${x}px,${y}px) rotate(${ang}deg) scale(${sc})`;
-    raf = Math.abs(g.x - x) + Math.abs(g.y - y) + Math.abs(da) + Math.abs(g.s - sc) > .3 ? requestAnimationFrame(tick) : 0;
-  }
-  function update() {
-    const s = field ? null : nearest();
-    if (s !== snap) { snap && snap.classList.remove('near'); s && s.classList.add('near'); snap = s; cur.classList.toggle('snap', !!s); }
-    const link = snap && snap.closest('.links a'); if (link) place(link); else if (!snap) place(current());
-    raf || (raf = requestAnimationFrame(tick));
-  }
-  addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    px = e.clientX; py = e.clientY; field = !!(e.target.closest && e.target.closest('input,select,textarea'));
-    if (x < 0) { x = px; y = py; }
-    cur.classList.add('on'); cur.classList.toggle('hide', field); update();
-  });
-  addEventListener('scroll', () => px >= 0 && update(), { passive: true });
-  document.addEventListener('mouseleave', () => cur.classList.remove('on'));
-  addEventListener('pointerdown', () => cur.classList.add('down')); addEventListener('pointerup', () => cur.classList.remove('down'));
-  // clicar perto de uma opção equivale a clicar nela (e dispara a mesma transição)
-  document.addEventListener('click', e => {
-    if (!snap || warping || e.detail === 0 || snap.contains(e.target) || field) return;
-    e.preventDefault(); e.stopPropagation(); snap.click();
-  }, true);
 }
+});
 
 /* menu: some ao descer, volta ao subir; barra de progresso */
 let lastY = 0;
