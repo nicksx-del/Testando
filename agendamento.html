@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Barbearia — Agendamento</title>
-<meta name="claude:search" content="Protótipo de agendamento online para barbearia. A pessoa escolhe serviço, dia e horário livre, informa nome e telefone e confirma; pode cancelar. Visual claro de azulejo com uma listra de poste de barbeiro vermelha e azul, em português.">
+<meta name="claude:search" content="Protótipo de agendamento online para barbearia. A pessoa escolhe serviço, dia e horário livre, informa nome e telefone e confirma; pode cancelar e desfazer. Tem atalho para o primeiro horário livre. Visual claro de azulejo com uma listra de poste de barbeiro vermelha e azul, em português.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap" rel="stylesheet">
 <style>
   :root{
     --tile:#EDF0EE; --paper:#FBFCFB; --ink:#14213D; --mute:#5B6478;
-    --red:#D62F2F; --blue:#2459B8; --grout:#D3DAD7;
+    --red:#D62F2F; --blue:#2459B8; --grout:#D3DAD7; --err:#B3261E;
     --r:14px;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
+  [hidden]{display:none!important}
   body{
     margin:0; color:var(--ink); background:var(--tile);
     font:400 17px/1.5 "Bricolage Grotesque",system-ui,sans-serif;
-    /* junta de azulejo: grade fina 56px */
     background-image:linear-gradient(var(--grout) 1px,transparent 1px),linear-gradient(90deg,var(--grout) 1px,transparent 1px);
     background-size:56px 56px; background-position:-1px -1px;
   }
@@ -32,22 +32,29 @@
 
   .wrap{max-width:1120px;margin:0 auto;padding:56px 24px 120px 72px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
   main{min-width:0}
-  .bar{margin-bottom:40px}
   aside{position:sticky;top:56px}
   h1{font-weight:800;font-size:clamp(40px,5.2vw,68px);line-height:.98;letter-spacing:-.03em;margin:0 0 20px;font-variation-settings:"opsz" 96}
   .lead{color:var(--mute);max-width:34ch;margin:0 0 32px}
 
-  /* Placa de horários */
   .sign{background:var(--paper);border:2px solid var(--ink);border-radius:var(--r);padding:20px 22px;box-shadow:6px 6px 0 var(--ink)}
   .sign h2{font-size:19px;font-weight:700;margin:0 0 12px}
   .sign dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 20px;font-variant-numeric:tabular-nums}
   .sign dt{font-weight:600}.sign dd{margin:0;color:var(--mute)}
-  .sign .off{color:var(--red)}
+  .sign .off{color:var(--err)}
+
+  /* Atalho: primeiro horário livre */
+  .quick{font:inherit;font-weight:600;display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 32px;padding:10px 16px;
+    color:var(--blue);background:var(--paper);border:2px solid var(--blue);border-radius:12px;cursor:pointer;text-align:left;transition:background .15s}
+  .quick:hover{background:#fff}
+  .quick span{font-weight:400;color:var(--mute);font-size:15px}
 
   /* Passos */
-  section.step{margin:0 0 36px}
+  section.step{margin:0 0 36px;scroll-margin-top:24px}
   .step h2{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
-  .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:15px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+  .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:15px;display:grid;place-items:center;font-variant-numeric:tabular-nums;transition:background .2s}
+  .n.ok{background:var(--blue)}
+  .val{margin-left:auto;font-size:15px;font-weight:500;color:var(--mute);text-align:right}
+  .falta{color:var(--err);font-weight:600;margin:-6px 0 12px}
   .grid{display:grid;gap:10px}
   #servicos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .part{font-weight:600;color:var(--mute);font-size:15px;margin:16px 0 8px}
@@ -58,33 +65,32 @@
   .opt:hover:not(:disabled){border-color:var(--ink)}
   .opt:active:not(:disabled){transform:translateY(1px)}
   .opt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-  .opt:disabled{cursor:not-allowed;color:#8A93A1;background:transparent;border-style:dashed}
-  .opt:focus-visible,input:focus-visible,.go:focus-visible,.cancel:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .opt:disabled{cursor:not-allowed;color:#6B7483;background:transparent;border-style:dashed}
+  .opt:focus-visible,input:focus-visible,.go:focus-visible,.cancel:focus-visible,.quick:focus-visible,.ghost:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   .hora{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;padding:12px 4px}
   .hora:disabled{text-decoration:line-through}
 
-  /* Dias: faixa rolável */
   #dias{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:0 -2px}
   .dia{flex:none;scroll-snap-align:start;width:72px;padding:10px 0;text-align:center;line-height:1.15}
-  .dia small{display:block;font-size:13px;opacity:.8}
+  .dia small{display:block;font-size:13px;opacity:.85}
   .dia b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .dia i{display:block;font-style:normal;font-size:12px;opacity:.85}
   .empty{color:var(--mute);margin:0}
 
   label{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
   .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   input{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--grout);border-radius:12px;padding:12px 14px;min-height:48px}
   input:focus{border-color:var(--ink)}
+  input[aria-invalid=true]{border-color:var(--err)}
+  .campo-erro{color:var(--err);font-weight:600;font-size:15px;margin:6px 0 0}
 
   .go{font:inherit;font-weight:700;width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:var(--red);color:#fff;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s}
-  .go:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
-  .go:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
-  .go:disabled{background:var(--grout);color:#6B7483;border-color:var(--grout);box-shadow:none;cursor:not-allowed}
-  .resumo{margin:0 0 10px;min-height:1.5em;color:var(--mute)}
+  .go:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+  .go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  .resumo{margin:0 0 10px;color:var(--mute);min-height:1.5em}
   .resumo strong{color:var(--ink)}
-  .erro{color:var(--red);font-weight:600;margin:10px 0 0}
-  .erro:empty{display:none}
+  .bar{margin-bottom:40px}
 
-  /* Comprovante: aparece depois de confirmar */
   .ticket{margin:0 0 36px;background:var(--paper);border:2px solid var(--ink);border-left:12px solid var(--blue);border-radius:var(--r);padding:20px 22px;
     animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
   @keyframes pop{from{transform:scale(.97);opacity:0}}
@@ -92,21 +98,27 @@
   .ticket h2{margin:0 0 4px;font-size:22px}
   .ticket p{margin:0;color:var(--mute)}
   .when{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:6px 0;font-variant-numeric:tabular-nums}
+  .ghost{font:inherit;font-weight:600;color:var(--blue);background:none;border:2px solid var(--blue);border-radius:10px;min-height:44px;padding:0 14px;margin-top:14px;cursor:pointer}
 
   .lista{list-style:none;padding:0;margin:0;display:grid;gap:10px}
   .lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border:2px solid var(--grout);border-radius:12px;padding:10px 14px}
   .lista b{font-variant-numeric:tabular-nums}
-  .cancel{font:inherit;font-weight:600;color:var(--red);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .cancel{font:inherit;font-weight:600;color:var(--err);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+  /* Aviso com desfazer */
+  .toast{position:fixed;left:50%;top:32px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:16px;background:var(--ink);color:#fff;border-radius:12px;padding:8px 8px 8px 18px;box-shadow:0 8px 24px rgba(20,33,61,.3);max-width:calc(100vw - 32px)}
+  .toast button{font:inherit;font-weight:700;color:#fff;background:transparent;border:2px solid #fff;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+  .toast button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
   @media (max-width:860px){
-    .pole{inset:0 0 auto 0;width:auto;height:14px;border-right:0;border-bottom:2px solid var(--ink);
-      background-size:79.2px 100%;animation-name:spin-x}
+    .pole{inset:0 0 auto 0;width:auto;height:14px;border-right:0;border-bottom:2px solid var(--ink);background-size:79.2px 100%;animation-name:spin-x}
     @keyframes spin-x{to{background-position:79.2px 0}}
     .wrap{grid-template-columns:minmax(0,1fr);padding:44px 18px 190px;gap:32px}
     aside{position:static}
     .lead{margin-bottom:24px}
     .fields{grid-template-columns:1fr}
-    .bar{position:fixed;left:0;right:0;bottom:0;background:var(--tile);border-top:2px solid var(--ink);padding:10px 18px calc(10px + env(safe-area-inset-bottom));z-index:3}
+    .bar{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--tile);border-top:2px solid var(--ink);padding:10px 18px calc(10px + env(safe-area-inset-bottom));z-index:3}
+    .toast{top:30px}
   }
 </style>
 </head>
@@ -129,32 +141,37 @@
 
   <main>
     <div id="comprovante" role="status"></div>
+    <button class="quick" id="rapido" hidden></button>
 
-    <section class="step"><h2><span class="n">1</span>Qual serviço?</h2>
+    <section class="step" id="s1"><h2><span class="n" id="n1">1</span>Qual serviço?<span class="val" id="v1"></span></h2>
+      <p class="falta" id="f1" hidden>Escolha um serviço para continuar.</p>
       <div class="grid" id="servicos"></div></section>
 
-    <section class="step"><h2><span class="n">2</span>Qual dia?</h2>
+    <section class="step" id="s2"><h2><span class="n" id="n2">2</span>Qual dia?<span class="val" id="v2"></span></h2>
+      <p class="falta" id="f2" hidden>Escolha um dia.</p>
       <div id="dias"></div></section>
 
-    <section class="step"><h2><span class="n">3</span>Qual horário?</h2>
+    <section class="step" id="s3"><h2><span class="n" id="n3">3</span>Qual horário?<span class="val" id="v3"></span></h2>
+      <p class="falta" id="f3" hidden>Escolha um horário.</p>
       <div id="horas"></div></section>
 
-    <section class="step"><h2><span class="n">4</span>Como te chamamos?</h2>
+    <section class="step" id="s4"><h2><span class="n" id="n4">4</span>Como te chamamos?<span class="val" id="v4"></span></h2>
       <div class="fields">
-        <div><label for="nome">Nome</label><input id="nome" autocomplete="name"></div>
-        <div><label for="tel">Telefone</label><input id="tel" inputmode="tel" autocomplete="tel"></div>
+        <div><label for="nome">Nome</label><input id="nome" autocomplete="name" aria-describedby="e-nome"><p class="campo-erro" id="e-nome" hidden>Digite seu nome.</p></div>
+        <div><label for="tel">Telefone com DDD</label><input id="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" aria-describedby="e-tel"><p class="campo-erro" id="e-tel" hidden>Digite um telefone com DDD, como (11) 99999-9999.</p></div>
       </div></section>
 
     <div class="bar">
       <p class="resumo" id="resumo"></p>
-      <button class="go" id="ok" disabled>Confirmar horário</button>
-      <p class="erro" id="erro" role="alert"></p>
+      <button class="go" id="ok">Confirmar horário</button>
     </div>
 
     <section class="step"><h2>Seus horários marcados</h2>
       <ul class="lista" id="lista"></ul></section>
   </main>
 </div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-b">Desfazer</button></div>
 
 <script>
 // Horários de funcionamento por dia da semana (0=Dom). [início, fim] em minutos.
@@ -167,22 +184,50 @@ const SERVICOS = ['Corte', 'Barba', 'Corte e barba', 'Sobrancelha'];
 const DIAS_A_FRENTE = 14;
 
 // shortcut: localStorage, sem backend; trocar por API/banco para uso real
-const load = () => { try { return JSON.parse(localStorage.getItem('ag') || '[]'); } catch { return []; } };
-const save = v => { try { localStorage.setItem('ag', JSON.stringify(v)); } catch {} };
+const ler = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const load = () => ler('ag', []), save = v => gravar('ag', v);
 
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmtH = m => `${m / 60 | 0}h${String(m % 60).padStart(2, '0')}`.replace(/h00$/, 'h');
 const iso = d => d.toLocaleDateString('sv'); // yyyy-mm-dd local
-const longo = dia => new Date(dia + 'T00:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
+const dt = dia => new Date(dia + 'T00:00');
+const longo = dia => dt(dia).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
+const curto = dia => dt(dia).toLocaleDateString('pt-BR', {weekday: 'short', day: 'numeric', month: 'short'}).replace(/\./g, '');
+const maskTel = v => {
+  const d = v.replace(/\D/g, '').slice(0, 11);
+  if (d.length < 3) return d && '(' + d;
+  if (d.length < 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  return d.length < 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+};
+const nomeOk = () => $('nome').value.trim().length >= 2;
+const telOk = () => [10, 11].includes($('tel').value.replace(/\D/g, '').length);
+
 const sel = {servico: null, dia: null, hora: null};
-let ultimo = null; // último agendamento confirmado, mostrado no comprovante
+let ultimo = null;          // último agendamento confirmado, mostrado no comprovante
+let falta = null;           // passo que o clique em "Confirmar" apontou como incompleto
+let tentou = false;         // já tentou confirmar: mostra erros dos campos
 
 function slots(dia) {
   const out = [];
-  for (const [ini, fim] of HORARIOS[new Date(dia + 'T00:00').getDay()] || [])
+  for (const [ini, fim] of HORARIOS[dt(dia).getDay()] || [])
     for (let m = ini; m + SLOT <= fim; m += SLOT) out.push(m);
   return out;
+}
+// Horários livres: tira os já marcados e, hoje, os que já passaram.
+function livres(dia) {
+  const ocupados = load().filter(a => a.dia === dia).map(a => a.hora);
+  const agora = new Date(), min = agora.getHours() * 60 + agora.getMinutes();
+  return slots(dia).filter(m => !ocupados.includes(m) && !(dia === iso(agora) && m <= min));
+}
+function proximo() {
+  const hoje = new Date();
+  for (let i = 0; i < DIAS_A_FRENTE; i++) {
+    const dia = iso(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i));
+    const l = livres(dia);
+    if (l.length) return {dia, hora: l[0], i};
+  }
 }
 
 function opt(parent, cls, html, pressed, onclick, disabled, label) {
@@ -194,19 +239,30 @@ function opt(parent, cls, html, pressed, onclick, disabled, label) {
 }
 
 function render() {
+  const completo = sel.servico && sel.dia && sel.hora != null;
+
+  // Atalho para o primeiro horário livre, só enquanto nenhum dia foi escolhido
+  const p = proximo();
+  $('rapido').hidden = !p || !!sel.dia;
+  if (p) {
+    $('rapido').innerHTML = `Primeiro horário livre: ${p.i === 0 ? 'hoje' : curto(p.dia)}, ${fmtH(p.hora)}<span>Usar</span>`;
+    $('rapido').onclick = () => { sel.dia = p.dia; sel.hora = p.hora; render(); };
+  }
+
   $('servicos').replaceChildren();
   SERVICOS.forEach(s => opt($('servicos'), '', s, sel.servico === s, () => { sel.servico = s; render(); }));
 
-  const faixa = $('dias').scrollLeft; // mantém a rolagem ao re-renderizar
+  const faixa = $('dias').scrollLeft;
   $('dias').replaceChildren();
   const hoje = new Date();
   for (let i = 0; i < DIAS_A_FRENTE; i++) {
-    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i);
-    const aberto = !!HORARIOS[d.getDay()], v = iso(d);
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i), v = iso(d);
+    const aberto = !!HORARIOS[d.getDay()], lotado = aberto && !livres(v).length;
     const sem = i === 0 ? 'hoje' : d.toLocaleDateString('pt-BR', {weekday: 'short'}).replace('.', '');
-    opt($('dias'), 'dia', `<small>${sem}</small><b>${d.getDate()}</b>`, sel.dia === v,
-        () => { sel.dia = v; sel.hora = null; render(); }, !aberto,
-        longo(v) + (aberto ? '' : ', fechado'));
+    const rodape = !aberto ? 'fechado' : lotado ? 'lotado' : d.toLocaleDateString('pt-BR', {month: 'short'}).replace('.', '');
+    opt($('dias'), 'dia', `<small>${sem}</small><b>${d.getDate()}</b><i>${rodape}</i>`, sel.dia === v,
+        () => { sel.dia = v; sel.hora = null; render(); }, !aberto || lotado,
+        longo(v) + (!aberto ? ', fechado' : lotado ? ', sem horários livres' : ''));
   }
   $('dias').scrollLeft = faixa;
 
@@ -214,51 +270,101 @@ function render() {
   if (!sel.dia) {
     $('horas').innerHTML = '<p class="empty">Escolha um dia para ver os horários livres.</p>';
   } else {
-    const ocupados = load().filter(a => a.dia === sel.dia).map(a => a.hora);
-    const agora = new Date(), min = agora.getHours() * 60 + agora.getMinutes();
-    const passou = m => sel.dia === iso(agora) && m <= min;
+    const livre = livres(sel.dia);
     [['Manhã', m => m < 720], ['Tarde', m => m >= 720]].forEach(([nome, f]) => {
       const ms = slots(sel.dia).filter(f);
       if (!ms.length) return;
       const t = document.createElement('p'); t.className = 'part'; t.textContent = nome;
       const g = document.createElement('div'); g.className = 'grid'; g.style.gridTemplateColumns = 'repeat(auto-fill,minmax(84px,1fr))';
-      ms.forEach(m => opt(g, 'hora', fmtH(m), sel.hora === m, () => { sel.hora = m; render(); }, ocupados.includes(m) || passou(m)));
+      ms.forEach(m => opt(g, 'hora', fmtH(m), sel.hora === m, () => { sel.hora = m; render(); }, !livre.includes(m)));
       $('horas').append(t, g);
     });
   }
 
-  const completo = sel.servico && sel.dia && sel.hora != null;
-  $('ok').disabled = !(completo && $('nome').value.trim() && $('tel').value.trim());
+  // Retorno visual por passo: marca de concluído e o que foi escolhido
+  const feito = [sel.servico, sel.dia, sel.hora != null, nomeOk() && telOk()];
+  const val = [sel.servico || '', sel.dia ? curto(sel.dia) : '', sel.hora != null ? fmtH(sel.hora) : '', ''];
+  feito.forEach((ok, i) => {
+    $('n' + (i + 1)).className = 'n' + (ok ? ' ok' : '');
+    $('n' + (i + 1)).textContent = ok ? '✓' : i + 1;
+    $('v' + (i + 1)).textContent = val[i];
+    if (i === 2) $('f3').textContent = 'Escolha um horário.';
+    if (i < 3) $('f' + (i + 1)).hidden = !(falta === i + 1 && !ok);
+  });
+
+  // Erros dos campos só depois de tentar confirmar
+  $('e-nome').hidden = !(tentou && !nomeOk());
+  $('e-tel').hidden = !(tentou && !telOk());
+  $('nome').setAttribute('aria-invalid', !$('e-nome').hidden);
+  $('tel').setAttribute('aria-invalid', !$('e-tel').hidden);
+
   $('resumo').innerHTML = completo
-    ? `<strong>${sel.servico}</strong>, ${longo(sel.dia)} às ${fmtH(sel.hora)}` : 'Escolha serviço, dia e horário.';
+    ? `<strong>${sel.servico}</strong>, ${longo(sel.dia)} às ${fmtH(sel.hora)}, ${SLOT} min`
+    : 'Escolha serviço, dia e horário.';
 
   $('comprovante').innerHTML = ultimo
-    ? `<div class="ticket"><h2>Horário confirmado</h2><div class="when">${longo(ultimo.dia)}, ${fmtH(ultimo.hora)}</div><p>${ultimo.servico} para ${esc(ultimo.nome)}. Até lá!</p></div>` : '';
+    ? `<div class="ticket"><h2>Horário confirmado</h2><div class="when">${longo(ultimo.dia)}, ${fmtH(ultimo.hora)}</div><p>${ultimo.servico} para ${esc(ultimo.nome)}. Chegue uns minutos antes.</p><button class="ghost" id="copiar">Copiar resumo</button></div>` : '';
+  if (ultimo) $('copiar').onclick = copiar;
 
+  // Só mostra horários que ainda não passaram
+  const agora = new Date(), hojeIso = iso(agora), min = agora.getHours() * 60 + agora.getMinutes();
   const L = $('lista'); L.replaceChildren();
-  const todos = load().sort((a, b) => a.dia.localeCompare(b.dia) || a.hora - b.hora);
+  const todos = load().filter(a => a.dia > hojeIso || (a.dia === hojeIso && a.hora + SLOT > min))
+                      .sort((a, b) => a.dia.localeCompare(b.dia) || a.hora - b.hora);
   if (!todos.length) L.innerHTML = '<li><span class="empty">Nenhum horário marcado ainda.</span></li>';
   todos.forEach(a => {
     const li = document.createElement('li');
     li.innerHTML = `<span><b>${longo(a.dia)}, ${fmtH(a.hora)}</b><br>${a.servico} para ${esc(a.nome)}</span>`;
     const x = document.createElement('button'); x.className = 'cancel'; x.textContent = 'Cancelar';
     x.setAttribute('aria-label', `Cancelar ${a.servico} em ${longo(a.dia)}, ${fmtH(a.hora)}`);
-    x.onclick = () => { save(load().filter(o => !(o.dia === a.dia && o.hora === a.hora))); ultimo = null; render(); };
+    x.onclick = () => cancelar(a);
     li.append(x); L.append(li);
   });
 }
 
-$('nome').oninput = $('tel').oninput = render;
+// Cancelar sem diálogo: remove na hora e oferece desfazer
+let timer;
+function cancelar(a) {
+  save(load().filter(o => !(o.dia === a.dia && o.hora === a.hora)));
+  ultimo = null; render();
+  $('toast-t').textContent = 'Horário cancelado.';
+  $('toast').hidden = false;
+  $('toast-b').onclick = () => {
+    const l = load();
+    if (l.some(o => o.dia === a.dia && o.hora === a.hora)) $('toast-t').textContent = 'Esse horário já foi ocupado.';
+    else { l.push(a); save(l); $('toast').hidden = true; render(); }
+  };
+  clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 7000);
+}
+
+async function copiar() {
+  const t = `${ultimo.servico}, ${longo(ultimo.dia)} às ${fmtH(ultimo.hora)}`;
+  try { await navigator.clipboard.writeText(t); $('copiar').textContent = 'Copiado'; }
+  catch { $('copiar').textContent = t; } // sem permissão: mostra o texto para copiar à mão
+}
+
+$('nome').oninput = render;
+$('tel').oninput = () => { $('tel').value = maskTel($('tel').value); render(); };
+
 $('ok').onclick = () => {
-  const lista = load();
-  $('erro').textContent = '';
+  const l = load();
+  // Aponta o primeiro passo incompleto em vez de bloquear o botão sem explicar
+  const passo = !sel.servico ? 1 : !sel.dia ? 2 : sel.hora == null ? 3 : null;
+  tentou = true; falta = passo;
+  if (passo) { render(); return $('s' + passo).scrollIntoView({block: 'center'}); }
+  if (!nomeOk() || !telOk()) { render(); const c = nomeOk() ? $('tel') : $('nome'); c.focus(); return; }
   // revalida: outro agendamento pode ter ocupado o horário em outra aba
-  if (lista.some(a => a.dia === sel.dia && a.hora === sel.hora)) { sel.hora = null; render(); $('erro').textContent = 'Esse horário acabou de ser ocupado. Escolha outro.'; return; }
-  ultimo = {...sel, nome: $('nome').value.trim(), tel: $('tel').value.trim()};
-  lista.push(ultimo); save(lista);
-  sel.hora = null; render();
-  scrollTo({top: 0});
+  if (l.some(a => a.dia === sel.dia && a.hora === sel.hora)) { sel.hora = null; falta = 3; render(); $('f3').textContent = 'Esse horário acabou de ser ocupado. Escolha outro.'; return $('s3').scrollIntoView({block: 'center'}); }
+  ultimo = {...sel, nome: $('nome').value.trim(), tel: $('tel').value};
+  l.push(ultimo); save(l);
+  gravar('contato', {nome: ultimo.nome, tel: ultimo.tel}); // quem volta não digita de novo
+  sel.servico = sel.dia = sel.hora = null; falta = null; tentou = false;
+  render(); scrollTo({top: 0});
 };
+
+// Dados da última vez
+const c = ler('contato', null);
+if (c) { $('nome').value = c.nome; $('tel').value = c.tel; }
 render();
 </script>
 </body>
